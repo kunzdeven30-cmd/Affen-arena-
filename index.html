@@ -1,0 +1,97 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Affen-Arena VR</title>
+<style>:root{--bg:#0e1a14;--fg:#eaf5ee;--ac:#4cc38a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a14;--fg:#eaf5ee}}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif}
+#ui{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);text-align:center;padding:10px;z-index:2}
+button{font-size:18px;padding:12px 22px;border:0;border-radius:12px;background:var(--ac);color:#06210f}
+p{margin:8px;font-size:14px}canvas{display:block}</style></head><body>
+<div id="ui"><button id="vr">In VR starten</button><p id="msg">Am besten im Quest-Browser öffnen. Tippe auf den Button und schlage mit den Händen auf Boden und Wände.</p></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=THREE,R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(devicePixelRatio);R.setSize(innerWidth,innerHeight);R.xr.enabled=true;document.body.appendChild(R.domElement);
+const S=new T.Scene();S.background=new T.Color(0x9fd8ff);S.fog=new T.Fog(0x9fd8ff,12,35);
+const cam=new T.PerspectiveCamera(70,innerWidth/innerHeight,.05,60),rig=new T.Group();rig.add(cam);S.add(rig);
+S.add(new T.HemisphereLight(0xffffff,0x557755,1));const dl=new T.DirectionalLight(0xffffff,.6);dl.position.set(3,8,4);S.add(dl);
+const solids=[];
+function box(x,y,z,w,h,d,c,solid=true){const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color:c}));m.position.set(x,y,z);S.add(m);if(solid)solids.push({a:[x-w/2,y-h/2,z-d/2],b:[x+w/2,y+h/2,z+d/2]});return m}
+box(0,-.25,0,24,.5,24,0x5a8f4a);
+[[0,3,-12.25,25,6,.5],[0,3,12.25,25,6,.5],[-12.25,3,0,.5,6,25],[12.25,3,0,.5,6,25]].forEach(w=>box(...w,0x7aa0b8));
+box(-5,.5,-7,2,1,2,0x8a6a4a);box(6,1,-8,2,2,2,0x8a6a4a);box(0,1.6,-9,3,.3,3,0x6a5a8a);box(-6,.4,5,3,.8,1,0x8a6a4a);box(5,.6,5,1.2,1.2,3,0x8a6a4a);
+/* Spiegel */
+const MZ=-3;
+const glass=new T.Mesh(new T.PlaneGeometry(3,2.4),new T.MeshBasicMaterial({color:0x88aacc,transparent:true,opacity:.15,side:T.DoubleSide}));glass.position.set(0,1.3,MZ);S.add(glass);
+[[0,2.55,3.2,.1],[0,.05,3.2,.1]].forEach(f=>box(f[0],f[1],MZ,f[2],f[3],.1,0xc9a227,false));[-1.55,1.55].forEach(x=>box(x,1.3,MZ,.1,2.6,.1,0xc9a227,false));
+/* Avatar */
+const HATG=[null,new T.ConeGeometry(.1,.26,12),new T.CylinderGeometry(.11,.11,.24,12),new T.SphereGeometry(.15,12,8,0,6.283,0,1.57)],HATC=[0,0xee3333,0x222222,0x3399ff],SWC=[0x888888,0xee5555,0x3377ee,0x44cc66,0xbb55ee];
+const cos={hat:0,sw:0};let mode=0,arms=0,grav=1,spd=1,it='bot',freeze=0,sick=false;
+function mkAv(self){const g=new T.Group(),L=c=>new T.MeshLambertMaterial({color:c});
+const head=new T.Mesh(new T.SphereGeometry(.15,16,12),L(0x4a3a2e)),body=new T.Mesh(new T.CylinderGeometry(.15,.2,.55,12),L(0x888888)),hat=new T.Mesh(HATG[1],L(0xee3333)),hs=[],ls=[];
+[-1,1].forEach(s=>{const e=new T.Mesh(new T.SphereGeometry(.03,8,6),L(0xffffff));e.position.set(s*.06,.03,-.13);head.add(e)});
+hat.position.y=.17;head.add(hat);
+for(let i=0;i<2;i++){hs.push(new T.Mesh(new T.SphereGeometry(.08,12,8),L(0x4a3a2e)));ls.push(new T.Mesh(new T.CylinderGeometry(.035,.035,1,8),L(0x4a3a2e)))}
+g.add(head,body,...hs,...ls);head.visible=!self;S.add(g);return{g,head,body,hat,hs,ls}}
+const me=mkAv(true),mir=mkAv(false);mir.g.scale.z=-1;mir.g.position.z=2*MZ;
+const c0=R.xr.getController(0),c1=R.xr.getController(1),cs=[c0,c1];
+cs.forEach(c=>{rig.add(c);c.addEventListener('connected',e=>{c.userData.h=e.data.handedness;c.userData.on=true;c.userData.gp=e.data.gamepad});c.addEventListener('disconnected',()=>c.userData.on=false)});
+const Y=new T.Vector3(0,1,0),a=new T.Vector3(),b=new T.Vector3(),d=new T.Vector3(),sh=new T.Vector3();
+function limb(m,p,q){d.subVectors(q,p);const l=d.length();m.position.copy(p).addScaledVector(d,.5);m.scale.y=Math.max(l,.01);m.quaternion.setFromUnitVectors(Y,d.normalize())}
+function bodyCol(t){return sick?0xdd2222:cos.sw<0?new T.Color().setHSL((t/2000)%1,.8,.55).getHex():SWC[cos.sw]}
+function upd(A,t){a.copy(cam.position).add(rig.position);A.head.position.copy(a);A.head.quaternion.copy(cam.quaternion);A.body.position.set(a.x,a.y-.5,a.z);
+const h=cos.hat;A.hat.visible=h>0;if(h){A.hat.geometry=HATG[h];A.hat.material.color.setHex(HATC[h])}A.body.material.color.setHex(bodyCol(t));
+cs.forEach((c,i)=>{const on=!!c.userData.on;A.hs[i].visible=A.ls[i].visible=on;if(!on)return;b.copy(c.position).add(rig.position);A.hs[i].position.copy(b);sh.set(a.x+(c.userData.h=='left'?-.2:.2),a.y-.3,a.z);limb(A.ls[i],sh,b)})}
+/* Beschriftete Flächen */
+function lab(txt,w,h,bg){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=bg||'#1d3b2c';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='bold '+Math.round(h*.38)+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,w/2,h/2);const t=new T.CanvasTexture(c);return{t,c,x}}
+const pk=[];
+function btn(txt,x,y,z,ry,cb,w=.32,h=.11){const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:lab(txt,Math.round(w*800),Math.round(h*800)).t}));m.position.set(x,y,z);m.rotation.y=ry;S.add(m);pk.push({m,cb,cd:0})}
+/* HUD */
+const H=lab('',512,160,'#10251a'),hp=new T.Mesh(new T.PlaneGeometry(1.6,.5),new T.MeshBasicMaterial({map:H.t}));hp.position.set(0,2.9,MZ+.05);S.add(hp);
+function hud(extra){const x=H.x;x.fillStyle='#10251a';x.fillRect(0,0,512,160);x.fillStyle='#fff';x.font='bold 30px sans-serif';x.textAlign='center';
+x.fillText('Modus: '+['Casual','Infection'][mode]+'  |  Arme: '+['Beide','Nur links','Nur rechts'][arms],256,50);
+x.fillStyle='#8fe3b4';x.fillText(extra||(mode==1?(it=='me'?'Du bist infiziert: fang den Bot!':'Lauf vor dem Bot weg!'):'Frei erkunden'),256,110);H.t.needsUpdate=true}
+/* Menü links */
+const bot=new T.Group();bot.add(new T.Mesh(new T.SphereGeometry(.3,16,12),new T.MeshLambertMaterial({color:0xcc2222})));bot.position.set(6,.5,-5);bot.visible=false;S.add(bot);
+function setMode(m){mode=m;it='bot';freeze=0;bot.visible=m==1;bot.position.set(6,.5,-5);hud()}
+function setArms(v){arms=v;hud()}
+[['Modus: Casual',()=>setMode(0)],['Modus: Infection',()=>setMode(1)],['Arme: Beide',()=>setArms(0)],['Arme: Nur links',()=>setArms(1)],['Arme: Nur rechts',()=>setArms(2)],['Hut wechseln',()=>cos.hat=(cos.hat+1)%4],['Pullover wechseln',()=>cos.sw=(Math.max(cos.sw,0)+1)%5]]
+.forEach((m,i)=>btn(m[0],-2.4,2.05-i*.13,-1.5,Math.PI/2,m[1]));
+box(-2.5,1.2,-1.5,.1,1.3,.5,0x223322,false);
+/* PC mit Code */
+box(3,1,-1.5,.3,2,1.2,0x2b2b33,false);
+const P=lab('_ _ _ _',384,128,'#06210f'),scr=new T.Mesh(new T.PlaneGeometry(.6,.2),new T.MeshBasicMaterial({map:P.t}));scr.position.set(2.84,1.95,-1.5);scr.rotation.y=-Math.PI/2;S.add(scr);
+let buf='';
+function scrn(s,col){const x=P.x;x.fillStyle='#06210f';x.fillRect(0,0,384,128);x.fillStyle=col||'#8fe3b4';x.font='bold 40px monospace';x.textAlign='center';x.textBaseline='middle';x.fillText(s,192,64);P.t.needsUpdate=true}
+const CODES={'1234':['Mond-Schwerkraft',()=>grav=.35],'4321':['Normal-Modus',()=>{grav=1;spd=1;cos.sw=0}],'5555':['Turbo an',()=>spd=1.5],'9999':['Regenbogen-Pullover',()=>cos.sw=-1]};
+function press(n){if(buf.length>=4)return;buf+=n;scrn(buf.split('').join(' ')+' _'.repeat(4-buf.length));
+if(buf.length==4){const c=CODES[buf];setTimeout(()=>{if(c){c[1]();scrn(c[0],'#ffe066')}else scrn('FALSCH','#ff7777');setTimeout(()=>{buf='';scrn('_ _ _ _')},2000)},300)}}
+for(let n=1;n<=9;n++){const r=(n-1)/3|0,c=(n-1)%3;btn(''+n,2.84,1.6-r*.17,-1.5+(c-1)*.17,-Math.PI/2,()=>press(n),.14,.14)}
+/* Bewegung */
+const st=[{on:false,last:new T.Vector3()},{on:false,last:new T.Vector3()}],vel=new T.Vector3(),mv=new T.Vector3();
+function contact(p){const m=.07;for(const s of solids)if(p.x>s.a[0]-m&&p.x<s.b[0]+m&&p.y>s.a[1]-m&&p.y<s.b[1]+m&&p.z>s.a[2]-m&&p.z<s.b[2]+m)return true;return false}
+const cl=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));let last=0;
+R.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1000||.016);last=t;
+if(R.xr.isPresenting){let n=0;mv.set(0,0,0);
+cs.forEach((c,i)=>{const s=st[i],h=c.userData.h,ok=c.userData.on&&(arms==0||(arms==1&&h=='left')||(arms==2&&h=='right'));
+if(!ok){s.on=false;return}b.copy(c.position).add(rig.position);
+if(contact(b)){if(s.on){mv.add(d.copy(s.last).sub(c.position));}n++;s.on=true;s.last.copy(c.position)}else s.on=false});
+if(n>0){mv.divideScalar(n).multiplyScalar(spd*(arms?1.4:1));rig.position.add(mv);vel.copy(mv).divideScalar(dt);if(vel.length()>9)vel.setLength(9)}
+else{vel.y-=9.8*grav*dt;rig.position.addScaledVector(vel,dt);vel.x*=1-.2*dt;vel.z*=1-.2*dt}
+if(rig.position.y<0){rig.position.y=0;vel.y=Math.max(0,vel.y);vel.x*=.85;vel.z*=.85}
+rig.position.x=cl(rig.position.x,-11,11);rig.position.z=cl(rig.position.z,-11,11)}
+else{cam.position.set(0,1.6,0);cam.rotation.y=Math.sin(t/2500)*.6}
+/* Tippen auf Buttons */
+cs.forEach(c=>{if(!c.userData.on)return;b.copy(c.position).add(rig.position);pk.forEach(p=>{if(t>p.cd&&b.distanceTo(p.m.position)<.1){p.cd=t+500;p.cb();try{c.userData.gp.hapticActuators[0].pulse(.6,50)}catch(e){}}})});
+/* Infection-Bot */
+if(mode==1){a.copy(cam.position).add(rig.position);const bp=bot.position,dx=a.x-bp.x,dz=a.z-bp.z,dist=Math.hypot(dx,dz)||1;
+if(t>freeze){const sg=it=='bot'?1:-1,sp=(it=='bot'?2.4:2.8)*dt;bp.x=cl(bp.x+sg*dx/dist*sp,-10,10);bp.z=cl(bp.z+sg*dz/dist*sp,-10,10)}
+bp.y=.45+Math.abs(Math.sin(t/150))*.15;
+if(it=='bot'&&t>freeze&&dist<.7&&a.y<2.2){it='me';freeze=t+2000;hud()}
+else if(it=='me'&&t>freeze)cs.forEach(c=>{if(c.userData.on){b.copy(c.position).add(rig.position);if(b.distanceTo(bp)<.45){it='bot';freeze=t+2000;hud()}}});
+bot.children[0].material.color.setHex(it=='bot'?0xcc2222:0x2255cc)}
+sick=mode==1&&it=='me';
+upd(me,t);upd(mir,t);R.render(S,cam)});
+hud();
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
+const vb=document.getElementById('vr'),msg=document.getElementById('msg');
+if(!navigator.xr){vb.style.display='none';msg.textContent='Dieser Browser unterstützt kein WebXR. Öffne den Link im Quest-Browser.'}
+vb.onclick=async()=>{try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});R.xr.setReferenceSpaceType('local-floor');await R.xr.setSession(s);document.getElementById('ui').style.display='none';s.addEventListener('end',()=>document.getElementById('ui').style.display='')}catch(e){msg.textContent='VR konnte nicht starten: '+e.message}};
+</script></body></html>
