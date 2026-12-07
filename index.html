@@ -33,7 +33,7 @@ const head=new T.Mesh(new T.SphereGeometry(.17,20,16),L(0x3b2f27)),body=new T.Me
 [-1,1].forEach(s=>{const e=new T.Mesh(new T.SphereGeometry(.035,10,8),new T.MeshBasicMaterial({color:0xff1a1a}));e.position.set(s*.065,.03,-.16);const pu=new T.Mesh(new T.SphereGeometry(.018,8,6),L(0x111111));pu.position.set(0,0,-.03);e.add(pu);head.add(e);const ear=new T.Mesh(new T.SphereGeometry(.05,10,8),L(0x3b2f27));ear.position.set(s*.17,0,0);head.add(ear)});
 hat.position.y=.17;head.add(hat);
 const mz=new T.Mesh(new T.SphereGeometry(.12,16,12),L(0x8a8a86));mz.position.set(0,-.05,-.09);mz.scale.set(1,.8,.7);head.add(mz);const sn=new T.Mesh(new T.SphereGeometry(.07,12,10),L(0x9a7a5a));sn.position.set(0,-.07,-.16);sn.scale.set(1.2,.8,.8);head.add(sn);for(let k=-2;k<=2;k++){const tt=new T.Mesh(new T.ConeGeometry(.012,k%2?.05:.035,6),L(0xe8e4c8));tt.position.set(k*.022,-.12,-.19);tt.rotation.x=Math.PI;head.add(tt)}const br=new T.Mesh(new T.SphereGeometry(.1,12,8),L(0x2a2018));br.position.set(0,.065,-.12);br.scale.set(1.4,.35,.7);head.add(br);
-for(let i=0;i<2;i++){hs.push(new T.Mesh(new T.SphereGeometry(.085,14,10),L(0x3a2c22)));ls.push(new T.Mesh(new T.CylinderGeometry(.06,.05,1,10),L(0x4a3a2e)))}
+for(let i=0;i<2;i++){const pm=new T.Mesh(new T.SphereGeometry(.065,14,10),L(0x3a2c22));[-1,0,1].forEach(k=>{const f=new T.Group(),fm=new T.Mesh(new T.CylinderGeometry(.017,.02,.11,8),L(0x3a2c22)),tp=new T.Mesh(new T.SphereGeometry(.017,8,6),L(0x3a2c22));fm.position.y=.055;tp.position.y=.11;f.add(fm,tp);f.position.set(k*.04,.04,0);f.rotation.z=-k*.18;pm.add(f)});hs.push(pm);ls.push(new T.Mesh(new T.CylinderGeometry(.06,.05,1,10),L(0x4a3a2e)))}
 [-1,1].forEach(s=>{const sd=new T.Mesh(new T.SphereGeometry(.1,12,10),L(0x3b2f27));sd.position.set(s*.27,.2,0);body.add(sd)});head.scale.set(1.05,.95,1);g.add(head,body,...hs,...ls);g.traverse(o=>{o.castShadow=true});head.visible=!self;S.add(g);return{g,head,body,hat,hs,ls}}
 const me=mkAv(true),mir=mkAv(false);mir.g.scale.z=-1;mir.g.position.z=2*MZ;
 const c0=R.xr.getController(0),c1=R.xr.getController(1),cs=[c0,c1];
@@ -43,7 +43,7 @@ function limb(m,p,q){d.subVectors(q,p);const l=d.length();m.position.copy(p).add
 function bodyCol(t){return sick?0xdd2222:cos.sw<0?new T.Color().setHSL((t/2000)%1,.8,.55).getHex():SWC[cos.sw]}
 function upd(A,t){a.copy(cam.position).add(rig.position);A.head.position.copy(a);A.head.quaternion.copy(cam.quaternion);cam.getWorldDirection(d);const yaw=Math.atan2(-d.x,-d.z),cy=Math.cos(yaw),sy2=Math.sin(yaw);A.body.position.set(a.x,a.y-.5,a.z);A.body.rotation.y=yaw;
 const h=cos.hat;A.hat.visible=h>0;if(h){A.hat.geometry=HATG[h];A.hat.material.color.setHex(HATC[h])}A.body.material.color.setHex(bodyCol(t));
-cs.forEach((c,i)=>{const on=!!c.userData.on;A.hs[i].visible=on;A.ls[i].visible=on;if(!on)return;b.copy(c.position).add(rig.position);pushPt(b,.09);A.hs[i].position.copy(b);const so=c.userData.h=='left'?-.27:.27;sh.set(a.x+so*cy,a.y-.3,a.z-so*sy2);limb(A.ls[i],sh,b)})}
+cs.forEach((c,i)=>{const on=!!c.userData.on;A.hs[i].visible=on;A.ls[i].visible=on;if(!on)return;b.copy(c.position).add(rig.position);pushPt(b,.09);A.hs[i].position.copy(b);const so=c.userData.h=='left'?-.27:.27;sh.set(a.x+so*cy,a.y-.3,a.z-so*sy2);limb(A.ls[i],sh,b);A.hs[i].quaternion.copy(A.ls[i].quaternion)})}
 /* Weihnachten */
 const XC=[0xff3333,0xffdd33,0x33ccff,0x66ff66],XB=XC.map(c=>new T.Color(c)),XD=XC.map(c=>new T.Color(c).multiplyScalar(.25)),XM=XC.map(c=>new T.MeshBasicMaterial({color:c})),XS=[];
 {const sg2=new T.SphereGeometry(.07,8,6),dm=new T.Object3D(),L=[];
@@ -245,7 +245,7 @@ const ht=s.hat;A.hat.visible=ht>0;if(ht){A.hat.geometry=HATG[ht];A.hat.material.
 A.body.material.color.setHex(s.sw<0?new T.Color().setHSL((t/2000)%1,.8,.55).getHex():(SWC[s.sw|0]||0x888888));
 for(let i=0;i<2;i++){const q=s.hd[i],hs=A.hs[i],ls=A.ls[i];hs.visible=ls.visible=!!q;if(!q){r['i'+i]=0;continue}
 if(!r['i'+i]){hs.position.set(q[0],q[1],q[2]);r['i'+i]=1}
-hs.position.lerp(d.set(q[0],q[1],q[2]),.4);const so=q[3]<0?-.27:.27;sh.set(p.x+so*cy,p.y-.3,p.z-so*sy);limb(ls,sh,hs.position)}}
+hs.position.lerp(d.set(q[0],q[1],q[2]),.4);const so=q[3]<0?-.27:.27;sh.set(p.x+so*cy,p.y-.3,p.z-so*sy);limb(ls,sh,hs.position);hs.quaternion.copy(ls.quaternion)}}
 function mpTick(t){if(!peer)return;
 if(t>nextSend&&conns.length){nextSend=t+66;const hd=[];cs.forEach(c=>{if(c.userData.on){b.copy(c.position).add(rig.position);hd.push([b.x,b.y,b.z,c.userData.h=='left'?-1:1])}});
 a.copy(cam.position).add(rig.position);const q=cam.quaternion,m={t:'s',id:myId,h:[a.x,a.y,a.z,q.x,q.y,q.z,q.w],hd,hat:cos.hat,sw:cos.sw};conns.forEach(o=>{if(o.open)o.send(m)})}
