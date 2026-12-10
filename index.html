@@ -460,20 +460,28 @@ setGfx(gfx);
 drawPC();
 </script></body></html>
 
-using UnityEngine;
+const menu = document.getElementById("nexus-menu");
 
-public class NexusVRMenu : MonoBehaviour
-{
-    public GameObject menu;
+function updateMenu() {
+    const session = renderer.xr.getSession();
 
-    void Update()
-    {
-        bool aPressed =
-            OVRInput.GetDown(OVRInput.Button.One);
+    if (!session) return;
 
-        if (aPressed)
-        {
-            menu.SetActive(!menu.activeSelf);
+    for (const source of session.inputSources) {
+        if (!source.gamepad) continue;
+
+        const aButton = source.gamepad.buttons[4];
+
+        if (aButton && aButton.pressed && !aButton.wasPressed) {
+            menu.style.display =
+                menu.style.display === "none"
+                ? "block"
+                : "none";
         }
     }
 }
+
+renderer.setAnimationLoop(() => {
+    updateMenu();
+    renderer.render(scene, camera);
+});
