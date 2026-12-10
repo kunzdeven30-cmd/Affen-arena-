@@ -459,3 +459,21 @@ const now=performance.now();RM.forEach((r,id)=>{if(now-r.at>6000){mpRemove(id);r
 setGfx(gfx);
 drawPC();
 </script></body></html>
+
+using UnityEngine;
+
+public class NexusVRMenu : MonoBehaviour
+{
+    public GameObject menu;
+
+    void Update()
+    {
+        bool aPressed =
+            OVRInput.GetDown(OVRInput.Button.One);
+
+        if (aPressed)
+        {
+            menu.SetActive(!menu.activeSelf);
+        }
+    }
+}
