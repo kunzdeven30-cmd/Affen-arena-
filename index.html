@@ -459,29 +459,3 @@ const now=performance.now();RM.forEach((r,id)=>{if(now-r.at>6000){mpRemove(id);r
 setGfx(gfx);
 drawPC();
 </script></body></html>
-
-const menu = document.getElementById("nexus-menu");
-
-function updateMenu() {
-    const session = renderer.xr.getSession();
-
-    if (!session) return;
-
-    for (const source of session.inputSources) {
-        if (!source.gamepad) continue;
-
-        const aButton = source.gamepad.buttons[4];
-
-        if (aButton && aButton.pressed && !aButton.wasPressed) {
-            menu.style.display =
-                menu.style.display === "none"
-                ? "block"
-                : "none";
-        }
-    }
-}
-
-renderer.setAnimationLoop(() => {
-    updateMenu();
-    renderer.render(scene, camera);
-});
